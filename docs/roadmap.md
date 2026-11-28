@@ -24,7 +24,7 @@ Las entregas se organizan por lo que la persona puede hacer en la aplicación. L
 
 ## Entregas y criterios de finalización
 
-La V2 emite Excel, PDF y PNG de la misma publicación. Las pruebas de RF-11 comparan ambas hojas contra V1 con meses de cuatro y cinco semanas. La pestaña WhatsApp permite preparar la ronda semanal y registrar sus confirmaciones (RF-10). Queda la comprobación del flujo de WhatsApp en la laptop y la preparación de la distribución de Windows.
+La V2 emite Excel, PDF y PNG de la misma publicación. Las pruebas de RF-11 comparan ambas hojas contra V1 con meses de cuatro y cinco semanas. La pestaña WhatsApp prepara la ronda semanal y registra sus confirmaciones (RF-10). Su plantilla predeterminada recupera el texto de V1 con fecha corta y concordancia según los puestos de la semana. Queda la comprobación del flujo de WhatsApp en la laptop y la preparación de la distribución de Windows.
 
 | Entrega | Resultado verificable |
 | --- | --- |

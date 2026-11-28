@@ -11,10 +11,12 @@ from generador_asignaciones_v2.dominio.puestos import ETIQUETAS_PUESTOS, Puesto
 
 PUESTOS_PREDETERMINADOS = frozenset(Puesto) - {Puesto.PRESIDENTE, Puesto.LECTOR_DOMINGO}
 PLANTILLA_PREDETERMINADA = (
-    "Hola, {nombre}. Te recordamos tus asignaciones para la semana {semana}:\n"
-    "{puestos}\n¡Gracias por tu disposición!"
+    "Buenas tardes querido hermano: {nombre}. Le recordamos {asignaciones} "
+    "para esta semana ({semana_corta}) en la reunión. "
+    "¡Gracias por su disposición, y buen trabajo!"
 )
-CAMPOS = frozenset({"nombre", "semana", "puestos"})
+CAMPOS = ("nombre", "semana", "puestos", "semana_corta", "asignaciones")
+MESES_CORTOS = ("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic")
 
 
 @dataclass(frozen=True)
@@ -30,7 +32,8 @@ class Configuracion:
                 if campo is not None and (campo not in CAMPOS or formato or conversion):
                     raise ValueError
         except ValueError as error:
-            raise ValueError("Usa solo los campos {nombre}, {semana} y {puestos}.") from error
+            campos = ", ".join(f"{{{campo}}}" for campo in CAMPOS)
+            raise ValueError(f"Usa solo los campos disponibles. {campos}") from error
 
 
 @dataclass(frozen=True)
@@ -58,6 +61,21 @@ def semana_actual(hoy: date) -> date:
 
 def periodo_semana(inicio: date) -> str:
     return f"{inicio:%d/%m/%Y} – {inicio + timedelta(days=5):%d/%m/%Y}"
+
+
+def fecha_corta(inicio: date) -> str:
+    fin = inicio + timedelta(days=5)
+    desde = f"{inicio.day:02d}"
+    if inicio.month != fin.month:
+        desde += f" {MESES_CORTOS[inicio.month - 1]}."
+    return f"{desde} - {fin.day:02d} {MESES_CORTOS[fin.month - 1]}."
+
+
+def frase_asignaciones(puestos: tuple[Puesto, ...]) -> str:
+    nombres = [ETIQUETAS_PUESTOS[puesto].lower() for puesto in puestos]
+    if len(nombres) == 1:
+        return f"su asignación de {nombres[0]}"
+    return f"sus asignaciones de {', '.join(nombres[:-1])} y {nombres[-1]}"
 
 
 def telefono_internacional(valor: str | None) -> str | None:
@@ -91,6 +109,8 @@ def preparar(
             nombre=nombres[persona],
             semana=periodo_semana(inicio),
             puestos="\n".join(f"• {ETIQUETAS_PUESTOS[p]}" for p in puestos),
+            semana_corta=fecha_corta(inicio),
+            asignaciones=frase_asignaciones(puestos),
         )
         lista.append(
             Recordatorio(

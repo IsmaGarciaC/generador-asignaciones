@@ -24,6 +24,8 @@ from generador_asignaciones_v2.dominio.programa import (
 from generador_asignaciones_v2.dominio.puestos import CUPOS_HABITUALES, Puesto
 from generador_asignaciones_v2.dominio.puestos import ETIQUETAS_PUESTOS as PUESTOS
 from generador_asignaciones_v2.dominio.recordatorios import (
+    CAMPOS,
+    PLANTILLA_PREDETERMINADA,
     Configuracion,
     Recordatorio,
     periodo_semana,
@@ -661,7 +663,7 @@ def _whatsapp(recordatorios: Recordatorios, abiertos: set[Recordatorio]) -> None
         plantilla = ui.textarea("Plantilla del mensaje", value=configuracion.plantilla).classes(
             "w-full"
         )
-        ui.label("Campos disponibles · {nombre}, {semana} y {puestos}")
+        ui.label("Campos disponibles · " + ", ".join(f"{{{campo}}}" for campo in CAMPOS))
 
         async def guardar() -> None:
             cambios = Configuracion(frozenset(map(Puesto, puestos.value)), plantilla.value)
@@ -669,7 +671,12 @@ def _whatsapp(recordatorios: Recordatorios, abiertos: set[Recordatorio]) -> None
                 ui.notify("Configuración de WhatsApp guardada", type="positive")
                 mensajes.refresh()
 
-        ui.button("Guardar configuración", on_click=guardar)
+        with ui.row():
+            ui.button("Guardar configuración", on_click=guardar)
+            ui.button(
+                "Usar mensaje original",
+                on_click=lambda: plantilla.set_value(PLANTILLA_PREDETERMINADA),
+            ).props("flat")
 
     def ficha(recordatorio: Recordatorio) -> None:
         reenvio = recordatorio.confirmaciones > 0

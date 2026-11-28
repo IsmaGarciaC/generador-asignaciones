@@ -39,7 +39,7 @@ En **Padrón**, registra los teléfonos con el código de país. Después de pub
 
 Usa **Abrir WhatsApp** para revisar y enviar el mensaje preparado en el navegador. Vuelve a la aplicación y pulsa **Confirmar envío**. La confirmación se conserva aunque cierres la aplicación o vuelvas a publicar el mes. Usa **Reenviar por WhatsApp** si corresponde avisar nuevamente a una persona ya confirmada.
 
-En **Configurar recordatorios**, selecciona los puestos y edita el mensaje con `{nombre}`, `{semana}` y `{puestos}`. La app prepara un mensaje por persona con todos sus puestos incluidos.
+En **Configurar recordatorios**, selecciona los puestos y edita la plantilla. **Usar mensaje original** recupera el texto de V1 con fecha corta y los puestos en la misma frase. Pulsa **Guardar configuración** para aplicarlo. Los campos `{semana_corta}` y `{asignaciones}` generan, por ejemplo, `03 - 08 Nov.` y `su asignación de video`. `{semana}` y `{puestos}` siguen mostrando el intervalo completo y la lista de puestos.
 
 ## Base local y respaldo
 
