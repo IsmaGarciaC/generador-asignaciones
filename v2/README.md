@@ -4,6 +4,10 @@ La aplicación prepara el programa mensual desde una ventana nativa de Windows. 
 
 ## Preparación en Windows
 
+Para instalar desde el ZIP, descomprímelo y abre **Instalar V2.cmd**. Requiere Windows x64, Python 3.12 x64 y Microsoft Edge WebView2 Runtime. El ZIP incluye las dependencias de Python para instalar sin conexión. Una vez instalado, abre **Generador de Asignaciones V2** desde el escritorio. Para actualizar, ejecuta el instalador de la nueva versión. El acceso apunta al nuevo entorno tras completar la instalación y la base conserva su ubicación privada.
+
+### Preparación desde el repositorio
+
 Se necesita Windows x64, CPython 3.12 x64 y Microsoft Edge WebView2 Runtime. La preparación requiere conexión y se ejecuta una sola vez desde la raíz del repositorio en PowerShell.
 
 ```powershell
@@ -26,6 +30,8 @@ Para diagnosticar un fallo de inicio desde la raíz, ejecuta `.\v2\venv\Scripts\
 4. Pulsa **Publicar**. Si hay vacantes, revisa la lista antes de confirmar. **Exportar Excel** guarda las hojas «Programa General» y «Audio y Video» de la última versión publicada en `exportaciones`, junto a la base local. Las correcciones posteriores aparecen en el Excel al publicar una nueva versión.
 
 Para conservar una asignación al regenerar, pulsa su candado. **Guardar borrador** conserva los bloqueos. En **Alcance** puedes elegir todo el mes, una semana o un puesto durante todo el mes. Las asignaciones bloqueadas y las plazas fuera del alcance, incluidas las vacantes, se conservan. Si una ausencia u otro cambio invalida un bloqueo, la ventana indica la fecha, el puesto y el motivo.
+
+Un mes nuevo propone el siguiente grupo de la última publicación anterior. Si ya guardaste un borrador, usa **Continuar rotación publicada** para cargar esa propuesta antes de guardar. Si hay un mes posterior publicado, las correcciones del mes anterior deben conservar su rotación. Configura los cambios de ciclo en un mes sin publicar.
 
 ## Exportar PDF y PNG
 
@@ -56,6 +62,8 @@ Para recuperar una copia, ejecuta el siguiente comando con su ruta. La salida in
 La aplicación comprueba la integridad de SQLite y sus claves foráneas antes de publicar la copia. El comando `respaldar` sin argumentos también crea una copia manual desde PowerShell. Una migración se detiene si falla su respaldo previo. Ante un error de arranque, la ventana informa el motivo y el mismo comando de inicio puede ejecutarse desde la consola para consultarlo.
 
 ## Comprobaciones de desarrollo
+
+Ejecuta `python v2/empaquetar.py dist` con Python 3.12 x64 en Windows para construir el ZIP desde el commit actual. La construcción descarga las ruedas y el instalador usa las copias empaquetadas.
 
 ```powershell
 .\v2\venv\Scripts\python.exe -m pip install . -e './v2[dev]'

@@ -217,6 +217,14 @@ def _programa(
         with ui.row().classes("gap-4"):
             cantidad = ui.number("Número de grupos", value=borrador.num_grupos, min=1, step=1)
             inicial = ui.number("Grupo inicial", value=borrador.grupo_inicial, min=1, step=1)
+            if vista.version is None and (
+                sugerencia := programas.rotacion_anterior(borrador.anio, borrador.mes)
+            ) is not None:
+                def continuar_rotacion() -> None:
+                    cantidad.set_value(sugerencia[0])
+                    inicial.set_value(sugerencia[1])
+
+                ui.button("Continuar rotación publicada", on_click=continuar_rotacion).props("flat")
         for semana in borrador.semanas:
             with ui.row().classes("items-center gap-3 w-full border-t border-slate-200"):
                 ui.label(f"{semana.inicio:%d/%m}").classes("font-medium")
