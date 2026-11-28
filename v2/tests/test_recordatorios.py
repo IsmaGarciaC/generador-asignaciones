@@ -50,7 +50,7 @@ def test_ronda_usa_solo_semanas_publicadas_y_agrupa_doblete(programas: Programas
     enlace = urlsplit(recordatorios.verificar(mensaje, reenvio=False))
     assert (enlace.scheme, enlace.netloc, enlace.path) == ("https", "wa.me", "/12025550101")
     assert parse_qs(enlace.query)["text"] == [mensaje.mensaje]
-    assert "sus asignaciones de micrófonos y lector del martes" in mensaje.mensaje
+    assert "sus asignaciones de *micrófonos* y *lector del martes*" in mensaje.mensaje
     (sin_telefono,) = recordatorios.leer(segunda.inicio).recordatorios
     assert sin_telefono.persona == otra
     with pytest.raises(ValueError, match="teléfono"):
@@ -71,11 +71,11 @@ def test_ronda_usa_solo_semanas_publicadas_y_agrupa_doblete(programas: Programas
 @pytest.mark.parametrize(
     "inicio, puestos, frase, fechas",
     [
-        (date(2026, 11, 3), [Puesto.VIDEO], "su asignación de video", "03 - 08 Nov."),
+        (date(2026, 11, 3), [Puesto.VIDEO], "su asignación de *video*", "03 - 08 Nov."),
         (
             date(2026, 12, 29),
             [Puesto.MICROFONOS, Puesto.LECTOR_MARTES],
-            "sus asignaciones de micrófonos y lector del martes",
+            "sus asignaciones de *micrófonos* y *lector del martes*",
             "29 Dic. - 03 Ene.",
         ),
     ],

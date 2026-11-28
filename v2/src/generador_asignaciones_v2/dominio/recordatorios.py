@@ -72,7 +72,7 @@ def fecha_corta(inicio: date) -> str:
 
 
 def frase_asignaciones(puestos: tuple[Puesto, ...]) -> str:
-    nombres = [ETIQUETAS_PUESTOS[puesto].lower() for puesto in puestos]
+    nombres = [f"*{ETIQUETAS_PUESTOS[puesto].lower()}*" for puesto in puestos]
     if len(nombres) == 1:
         return f"su asignación de {nombres[0]}"
     return f"sus asignaciones de {', '.join(nombres[:-1])} y {nombres[-1]}"
