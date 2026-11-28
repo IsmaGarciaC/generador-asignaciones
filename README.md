@@ -1,100 +1,71 @@
-# ⚡ Generador de Asignaciones (Congregation Dispatcher)
+# Generador de Asignaciones
 
-[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/)
-[![Architecture](https://img.shields.io/badge/Architecture-Clean_Architecture-orange?style=flat)]()
-[![Build](https://img.shields.io/badge/Build-PyInstaller-success?style=flat)]()
-[![Testing](https://img.shields.io/badge/Testing-Pytest-blue?style=flat)]()
-[![Code Style](https://img.shields.io/badge/Code_Style-Ruff-black?style=flat)]()
+Aplicación de escritorio para preparar el programa mensual de una congregación desde una laptop Windows. Propone un reparto a partir del padrón, las capacitaciones y las ausencias. La persona responsable revisa el borrador, publica la versión que quiere compartir y usa esa misma versión para exportar el programa y preparar recordatorios.
 
-Motor heurístico de satisfacción de restricciones y balance de carga para la asignación mensual de puestos en la congregación. Diseñado para mitigar la fatiga operativa, balancear equitativamente cargas de trabajo mediante penalización multicriterio y exportar matrices listas para impresión y despliegue digital.
+**Windows x64 · Python 3.12 · OR-Tools CP-SAT · SQLite**
 
----
+[Instalación y uso](v2/README.md) · [Requisitos y criterios de aceptación](docs/requirements.md) · [Notas de V2.0.0](docs/releases/2.0.0.md)
 
-## 🏗️ Arquitectura y Stack Tecnológico
+## El problema
 
-El proyecto ha sido refactorizado siguiendo principios de **Clean Architecture**, asegurando una alta mantenibilidad, tipado estricto y separación de responsabilidades:
+Un mes ordinario tiene entre **40 y 50 plazas personales**. Una ausencia puede dejar sin candidatos un puesto. Una reunión cancelada cambia la cobertura y, si se cancela toda la semana, la rotación de grupos debe quedar en pausa. Al mismo tiempo, quien prepara el mes necesita corregir una asignación, conservar otras y volver a exportar el programa que efectivamente publicó.
 
-*   **Dominio y Modelado (`src/modelos.py`):** Modelos de datos rigurosos utilizando `Pydantic` para validación en tiempo de ejecución.
-*   **Acceso a Datos (`src/repositorio.py`):** Patrón Repositorio como única fuente de verdad para la entrada y salida de archivos JSON.
-*   **Motor Heurístico (`src/motor_asignacion.py`):** Lógica pura de asignación (desacoplada de archivos y UI).
-*   **Interfaz de Usuario (`src/interfaz_grafica.py`):** Construida con `CustomTkinter` para una UI nativa, con modo oscuro y aceleración de hardware.
-*   **Exportación (`src/exportador_excel.py`):** Manipulación de celdas a bajo nivel con `openpyxl` para crear hojas A4 listas para imprimir.
-*   **Empaquetado (`pyproject.toml` y `build.py`):** Gestión moderna de dependencias y script de compilación para distribución en `.exe` portátil.
+La V1 asignaba plazas conforme recorría el calendario. El caso que justificó cambiar el motor fue pequeño. Si una persona puede hacer **Audio o Video** y otra solo **Audio**, elegir primero a la persona más versátil para Audio deja Video vacante. En ese ensayo con datos ficticios, la heurística cubrió **1 de 2** plazas y CP-SAT cubrió **2 de 2** con las mismas restricciones efectivas. [Prueba de concepto y comparación con V1](spikes/assignment_solver/RESULTADOS.md)
 
-## 🧠 Algoritmo y Resolución de Restricciones
+## Decisiones de diseño
 
-El sistema opera como un despachador determinista guiado por heurísticas de costo mínimo. Para cada semana, el motor evalúa el espacio de candidatos utilizando una función de coste acumulado:
+| Decisión                                                         | Por qué se tomó                                                                                                                                                                                                                                                  | Compromiso                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Resolver el mes completo con CP-SAT**                          | La disponibilidad de una persona afecta varias plazas y semanas. El modelo evalúa esas decisiones juntas y el dominio valida el resultado antes de guardarlo.                                                                                                    | La búsqueda tiene un presupuesto. La interfaz distingue un óptimo demostrado de un plan factible y avisa cuando la búsqueda termina sin una propuesta. [Optimizador](v2/src/generador_asignaciones_v2/optimizador.py)                          |
+| **Priorizar la variedad después de la cobertura y los dobletes** | Un programa puede repartir bien la carga total y aun así asignar repetidamente el mismo puesto a la misma persona. Al revisar los repartos, se dio prioridad a variar el puesto y se mantuvo la carga como desempate.                                            | Una repetición sigue siendo válida cuando la cobertura o las capacitaciones la hacen necesaria. [Prioridades y aceptación de RF-05](docs/requirements.md#rf-05--optimización-y-diagnóstico)                                                    |
+| **Editar un borrador y publicar versiones**                      | La persona responsable conserva el control sobre el programa. Puede bloquear asignaciones y regenerar una semana, un puesto o todo el mes. Al publicar, se captura el calendario y las asignaciones para que los archivos y la ronda correspondan a esa versión. | Publicar es una acción explícita. Los borradores pueden contener vacantes, y publicarlos con vacantes requiere confirmación. [Flujo mensual en la aplicación](v2/README.md#preparar-un-programa-mensual)                                       |
+| **Mantener la aplicación y los datos en Windows**                | Una sola persona prepara el mes en su laptop. NiceGUI con pywebview permitió validar una matriz editable y un acceso directo. SQLite y Alembic permiten guardar cambios relacionados y migrar el esquema con respaldo previo.                                    | El despliegue depende del entorno de Windows. Los datos, respaldos y exportaciones se guardan en el perfil local. [Ensayo de escritorio](spikes/nicegui_desktop/RESULTADOS.md) · [Respaldo y recuperación](v2/README.md#base-local-y-respaldo) |
+| **Conservar el Excel y reutilizarlo para imprimir**              | Las hojas «Programa General» y «Audio y Video» ya tenían un diseño de uso habitual. LibreOffice Calc convierte una copia local a PDF y las imágenes salen de sus páginas.                                                                                        | PDF y PNG requieren LibreOffice Calc. La copia de impresión ajusta «Audio y Video» a una página para mostrar todas las semanas. [Fidelidad de exportación](docs/requirements.md#rf-11--fidelidad-de-excel-pdf-y-png)                           |
+| **Abrir WhatsApp y pedir una confirmación humana**               | La app agrupa los puestos de la semana en un mensaje por persona. El usuario revisa y envía el mensaje en WhatsApp, y después confirma el envío en la app.                                                                                                       | El registro refleja la confirmación del usuario. Al republicar, se conservan los envíos confirmados por semana y persona. [Flujo de WhatsApp](v2/README.md#recordatorios-de-whatsapp)                                                          |
+
+### Cómo se decide un reparto
+
+El optimizador aplica las restricciones obligatorias de calendario, capacitación y disponibilidad, incluidos los bloqueos válidos. Luego resuelve los objetivos en orden. Cada vez que demuestra el óptimo de una etapa, fija ese valor antes de pasar a la siguiente. Así, una mejora de descanso o variedad jamás cuesta una plaza cubierta.
 
 ```text
-Puntos(h) = CargaBase(h) + P[rol_mes] + P[previa] + P[fatiga] + P[pareja] + P[doblete]
+Cobertura → menos dobletes → variedad de puestos → carga del mes
+          → equidad histórica → descanso → rotación de parejas y puestos
 ```
 
-*   **Balance Cero-Sesgo:** Ponderación basada en el historial de asignaciones previas del mes (`CargaBase`).
-*   **Penalizaciones Estrictas:** Prevención de repetición de roles, fatiga por semanas consecutivas y parejas duplicadas en acomodadores.
-*   **Válvula de Emergencia:** Si un rol crítico queda desierto por restricciones cruzadas, el motor flexibiliza exclusiones permitiendo un "doblete" justificado sin colapsar la matriz.
+La prueba inicial también mostró el coste de este enfoque. En cuatro escenarios sintéticos se demostró el óptimo de cobertura y dobletes, mientras que la última etapa de rotación alcanzó su límite de tiempo con planes factibles. En el caso difícil quedaron **38 de 39 plazas cubiertas**. La vacante era Video y la única persona capacitada estaba ausente. Son resultados del prototipo y de esos escenarios. [Mediciones y límites de la prueba](spikes/assignment_solver/RESULTADOS.md#rendimiento)
 
----
+## Arquitectura
 
-## 🚀 Uso y Desarrollo
+Monolito modular en Python. La interfaz pide acciones y muestra resultados. El dominio contiene las reglas que comparten el editor y el optimizador. Los modelos de OR-Tools y SQLite viven en sus propios módulos.
 
-### 1. Requisitos e Instalación
-
-El proyecto utiliza las herramientas de empaquetado modernas de Python (`pyproject.toml`).
-Se requiere **Python 3.12+**.
-
-```bash
-# Crear entorno virtual
-python -m venv venv
-
-# Activar entorno (Windows)
-.\venv\Scripts\activate
-
-# Instalar el proyecto en modo editable (con dependencias de desarrollo)
-pip install -e .[dev]
+```mermaid
+flowchart LR
+    UI["Ventana Windows"] --> B["Borrador editable"]
+    B -->|Generar| CP["OR-Tools CP-SAT"]
+    CP -->|Propuesta| R["Reglas del dominio"]
+    R -->|Borrador validado| B
+    B -->|Publicar| P["Versión publicada en SQLite"]
+    P --> E["Excel, PDF y PNG"]
+    P --> W["Recordatorios de WhatsApp"]
+    W --> C["Confirmación manual"]
+    C --> S["Registro local de envíos"]
 ```
 
-### 2. Ejecutar la Aplicación (Desarrollo)
+La publicación también fija el ciclo de limpieza y hospitalidad. Un mes nuevo propone el siguiente grupo de la última publicación anterior. Si ya existe un mes posterior publicado, las correcciones del anterior deben respetar su rotación. [Reglas de grupos y decisiones pendientes](docs/requirements.md#decisiones-de-producto)
 
-Para probar la aplicación desde el código fuente:
+## Qué se comprueba
 
-```bash
-python src/interfaz_grafica.py
-```
+| Riesgo                                                          | Evidencia                                                                                                                                                                                                          |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Perder cobertura al repartir el mes o incumplir una restricción | Pruebas de dobletes, ausencias, rotación, bloqueos y regeneración parcial. [Pruebas V2](v2/tests/)                                                                                                                 |
+| Cambiar el formato del documento al sustituir el exportador     | Comparación del libro Excel y de ambas hojas renderizadas, con meses de cuatro y cinco semanas. Las pruebas visuales requieren LibreOffice. [Pruebas del flujo mensual](v2/tests/test_flujo_mensual.py)            |
+| Perder datos o duplicar una confirmación                        | Pruebas de migración, transacciones, restauración y conservación del registro de WhatsApp al reabrir y republicar. [Persistencia](v2/tests/test_persistencia.py) · [Recordatorios](v2/tests/test_recordatorios.py) |
 
-### 3. Pruebas Automatizadas y Linter
+GitHub Actions ejecuta Pytest y Ruff en Windows. Las pruebas y los ejemplos del repositorio emplean datos ficticios. [Workflow de Windows](.github/workflows/v2.yml)
 
-El repositorio cuenta con cobertura de pruebas unitarias (`pytest`) y validación de estilo (`ruff`).
+## Instalación y referencia
 
-```bash
-# Correr la suite de pruebas
-pytest tests/
-
-# Correr el linter
-ruff check .
-
-# Formatear el código automáticamente
-ruff format .
-```
-
-### 4. Compilación y Distribución (Build)
-
-Para crear un ejecutable portátil de Windows (`.exe`) que no requiere que el usuario final tenga Python instalado:
-
-```bash
-python build.py
-```
-
-El ejecutable finalizado y sus archivos de configuración necesarios (`data/` y `salida/`) se generarán en la carpeta `dist/GeneradorAsignaciones/`. Todo lo que se encuentre en esa carpeta puede ser distribuido como un paquete completo.
-
----
-
-## 📁 Datos, Configuración y Reglas de Negocio
-
-*   **Primer Arranque Automático (Zero-Config):** La lista real de hermanos (`hermanos.json`) se ignora en Git por privacidad. Sin embargo, al arrancar la app por primera vez, el sistema clonará automáticamente `hermanos.example.json` para que puedas empezar a probar la interfaz de inmediato sin ver errores.
-*   **Adaptabilidad Total (White-Label):** El programa ya no asume un número estático de grupos ni nombres de puestos fijos.
-    *   **Grupos Dinámicos:** Si tu congregación cambia de tener 4 grupos a tener 5 o 3, puedes modificar la variable `num_grupos_limpieza` en `ReglasAsignacion` (`src/modelos.py`) y toda la aplicación (UI y Excel) se adaptará de inmediato.
-    *   **Puestos y Etiquetas:** La estructura del Excel y los nombres de las asignaciones están configurados dinámicamente. Puedes agregar, quitar o renombrar asignaciones modificando la lista `estructura_programa` en la configuración central.
-*   **Semanas:** Cada martes del mes abre una semana de programa hasta el domingo.
-*   **Ciclos Mensuales:** Regenerar el mismo mes no avanza los grupos de limpieza. El sistema guarda la rotación mes a mes de forma atómica para evitar corrupción de datos.
-*   **Alertas Visuales:** Si los recursos no son suficientes para cubrir los puestos de una semana, la interfaz gráfica alertará en texto rojo listando detalladamente los "huecos" o puestos vacíos. Estos igualmente se exportan al Excel en blanco para llenarlos a mano.
-*   **Recordatorios Inteligentes (WhatsApp Web):** La aplicación incluye un sistema integrado para el envío rápido de recordatorios. Con base en el mes generado, permite seleccionar una semana, busca automáticamente a los hermanos asignados y, mediante Deep Linking (`wa.me`), abre WhatsApp Web con el mensaje pre-escrito, permitiendo notificar a todo el equipo en cuestión de segundos.
+- **Usar la V2.** La guía cubre el ZIP de Windows, el inicio desde el repositorio, las exportaciones y la recuperación de respaldos. [Guía de V2](v2/README.md)
+- **Consultar las versiones.** Las publicaciones y los paquetes adjuntos se encuentran en Releases. [Releases en GitHub](https://github.com/IsmaGarciaC/generador-asignaciones/releases)
+- **Seguir el desarrollo.** El roadmap registra el alcance y la verificación de cada entrega. [Roadmap](docs/roadmap.md)
+- **Consultar la V1.** La guía histórica describe la aplicación heredada y su papel como referencia para importación y formato Excel. [Documentación de V1](docs/v1.md)
