@@ -34,7 +34,7 @@ def construir(destino: Path) -> Path:
         ruedas = trabajo / "ruedas"
         subprocess.run(
             [
-                sys.executable, "-m", "pip", "wheel", "--only-binary=:all:",
+                sys.executable, "-m", "pip", "wheel", "--prefer-binary",
                 "--wheel-dir", str(ruedas), str(proyecto),
             ],
             check=True,

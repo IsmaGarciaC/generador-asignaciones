@@ -61,6 +61,15 @@ Para recuperar una copia, ejecuta el siguiente comando con su ruta. La salida in
 
 La aplicación comprueba la integridad de SQLite y sus claves foráneas antes de publicar la copia. El comando `respaldar` sin argumentos también crea una copia manual desde PowerShell. Una migración se detiene si falla su respaldo previo. Ante un error de arranque, la ventana informa el motivo y el mismo comando de inicio puede ejecutarse desde la consola para consultarlo.
 
+Si instalaste desde el ZIP, usa el intérprete del acceso directo para recuperar un respaldo desde PowerShell.
+
+```powershell
+$shellV2 = New-Object -ComObject WScript.Shell
+$accesoV2 = Join-Path ($shellV2.SpecialFolders.Item('Desktop')) 'Generador de Asignaciones V2.lnk'
+$pythonV2 = Join-Path (Split-Path $shellV2.CreateShortcut($accesoV2).TargetPath) 'python.exe'
+& $pythonV2 -I -m generador_asignaciones_v2 recuperar 'C:\ruta\al\respaldo.sqlite3'
+```
+
 ## Comprobaciones de desarrollo
 
 Ejecuta `python v2/empaquetar.py dist` con Python 3.12 x64 en Windows para construir el ZIP desde el commit actual. La construcción descarga las ruedas y el instalador usa las copias empaquetadas.
