@@ -64,9 +64,7 @@ def _personas(sesion: Session) -> dict[int, Persona]:
 
 def _historial(
     sesion: Session, anio: int, mes: int, ausencias: frozenset[tuple[int, date]]
-) -> tuple[
-    dict[tuple[int, date], int], frozenset[tuple[int, date, Puesto]], tuple[int, int] | None
-]:
+) -> tuple[dict[tuple[int, date], int], frozenset[tuple[int, date, Puesto]]]:
     meses = meses_anteriores(anio, mes)
     programas = sesion.scalars(
         select(Programa)
@@ -75,7 +73,6 @@ def _historial(
     ).all()
     historial = {}
     puestos = set()
-    rotacion = None
     for programa in programas:
         publicada = _publicacion(sesion, programa.id)
         if publicada:
@@ -89,9 +86,6 @@ def _historial(
                 )
                 for persona in semana["disponibles"]:
                     historial[persona, inicio] = servicios[persona]
-                if semana["limpieza"] is not None:
-                    cantidad = publicada.contenido["num_grupos"]
-                    rotacion = (cantidad, semana["limpieza"] % cantidad + 1)
         elif programa.historico:
             filas = sesion.scalars(
                 select(Asignacion).where(
@@ -101,7 +95,39 @@ def _historial(
             servicios = Counter((a.hermano_id, a.inicio_semana) for a in filas)
             puestos.update((a.hermano_id, a.inicio_semana, a.puesto) for a in filas)
             historial.update({clave: n for clave, n in servicios.items() if clave not in ausencias})
-    return historial, frozenset(puestos), rotacion
+    return historial, frozenset(puestos)
+
+
+def _siguiente_grupo(contenido: dict) -> int | None:
+    if "siguiente_grupo" in contenido:
+        return contenido["siguiente_grupo"]
+    for semana in reversed(contenido["semanas"]):
+        if semana["limpieza"] is not None:
+            return semana["limpieza"] % contenido["num_grupos"] + 1
+    return None
+
+
+def _rotacion_anterior(sesion: Session, anio: int, mes: int) -> tuple[int, int] | None:
+    publicaciones = sesion.execute(
+        select(Programa.id, Publicacion.contenido)
+        .join(Publicacion)
+        .where(tuple_(Programa.anio, Programa.mes) < (anio, mes))
+        .order_by(Programa.anio.desc(), Programa.mes.desc(), Publicacion.version.desc())
+    )
+    anterior = None
+    for programa_id, contenido in publicaciones:
+        if programa_id == anterior:
+            continue
+        anterior = programa_id
+        if (siguiente := _siguiente_grupo(contenido)) is not None:
+            return contenido["num_grupos"], siguiente
+    return None
+
+
+def _grupos_publicados(contenido: dict) -> tuple[int, tuple[tuple[int | None, int | None], ...]]:
+    return contenido["num_grupos"], tuple(
+        (s["limpieza"], s["hospitalidad"]) for s in contenido["semanas"]
+    )
 
 
 def _vista(sesion: Session, anio: int, mes: int, programa: Programa | None) -> VistaMes:
@@ -117,11 +143,11 @@ def _vista(sesion: Session, anio: int, mes: int, programa: Programa | None) -> V
             )
         )
     )
-    historial, puestos_historicos, rotacion = _historial(sesion, anio, mes, ausencias)
+    historial, puestos_historicos = _historial(sesion, anio, mes, ausencias)
     personas = _personas(sesion)
     if programa is None:
         semanas = tuple(Semana(fecha) for fecha in fechas)
-        cantidad, inicial = rotacion or (4, 1)
+        cantidad, inicial = _rotacion_anterior(sesion, anio, mes) or (4, 1)
         borrador = Borrador(anio, mes, semanas, num_grupos=cantidad, grupo_inicial=inicial)
         return VistaMes(
             borrador,
@@ -175,6 +201,10 @@ class Programas:
     def leer(self, anio: int, mes: int) -> VistaMes:
         with self.base.transaccion() as sesion:
             return _vista(sesion, anio, mes, _buscar_programa(sesion, anio, mes))
+
+    def rotacion_anterior(self, anio: int, mes: int) -> tuple[int, int] | None:
+        with self.base.transaccion() as sesion:
+            return _rotacion_anterior(sesion, anio, mes)
 
     def guardar(self, origen: VistaMes, borrador: Borrador) -> None:
         anio, mes = borrador.anio, borrador.mes
@@ -247,13 +277,31 @@ class Programas:
                 return vista.version
             if len(vista.borrador.plan) < len(vista.contexto.plazas()) and not acepta_vacantes:
                 raise ValueError("Confirma la publicación con vacantes.")
+            contenido = _capturar_publicacion(vista)
+            previa = _publicacion(sesion, programa.id) if vista.version else None
+            if previa is not None:
+                siguiente = _siguiente_grupo(previa.contenido)
+                cambio = _grupos_publicados(previa.contenido) != _grupos_publicados(contenido)
+                cambio = cambio or (
+                    siguiente is not None and siguiente != contenido["siguiente_grupo"]
+                )
+                if cambio and sesion.scalar(
+                    select(Publicacion.programa_id)
+                    .join(Programa)
+                    .where(tuple_(Programa.anio, Programa.mes) > (anio, mes))
+                    .limit(1)
+                ) is not None:
+                    raise ValueError(
+                        "Ya existe un mes posterior publicado. Conserva la rotación de este mes "
+                        "y aplica el cambio en un mes sin publicar."
+                    )
             version = (vista.version or 0) + 1
             sesion.add(
                 Publicacion(
                     programa_id=programa.id,
                     version=version,
                     revision_borrador=programa.revision,
-                    contenido=_capturar_publicacion(vista),
+                    contenido=contenido,
                 )
             )
             return version
@@ -344,4 +392,6 @@ def _capturar_publicacion(vista: VistaMes) -> dict:
                 ],
             }
         )
-    return {"num_grupos": borrador.num_grupos, "semanas": semanas}
+    turnos = sum(s["limpieza"] is not None for s in semanas)
+    siguiente = (borrador.grupo_inicial - 1 + turnos) % borrador.num_grupos + 1
+    return {"num_grupos": borrador.num_grupos, "siguiente_grupo": siguiente, "semanas": semanas}

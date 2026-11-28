@@ -93,6 +93,42 @@ def test_calendario_y_rotacion_no_consumen_grupo_en_semana_cancelada() -> None:
     assert list(grupos_semanales(semanas, 3, 3).values()) == [(3, 2), (None, None), (1, 3)]
 
 
+def test_rotacion_protege_meses_publicados_y_continua_tras_un_mes_cancelado(
+    programas: Programas,
+) -> None:
+    diciembre = programas.leer(2026, 12)
+    programas.guardar(diciembre, replace(diciembre.borrador, num_grupos=3, grupo_inicial=3))
+    programas.publicar(programas.leer(2026, 12), acepta_vacantes=True)
+    enero = programas.leer(2027, 1)
+    assert enero.borrador.num_grupos == 3 and enero.borrador.grupo_inicial == 2
+    programas.guardar(enero, enero.borrador)
+    programas.publicar(programas.leer(2027, 1), acepta_vacantes=True)
+    antes = programas.leer_publicacion(2027, 1)
+
+    diciembre = programas.leer(2026, 12)
+    semana, *resto = diciembre.borrador.semanas
+    correccion = replace(semana, martes=False)
+    programas.guardar(diciembre, replace(diciembre.borrador, semanas=(correccion, *resto)))
+    assert programas.publicar(programas.leer(2026, 12), acepta_vacantes=True) == 2
+    diciembre = programas.leer(2026, 12)
+    cancelada = replace(semana, martes=False, domingo=False)
+    programas.guardar(diciembre, replace(diciembre.borrador, semanas=(cancelada, *resto)))
+    with pytest.raises(ValueError, match="mes posterior publicado"):
+        programas.publicar(programas.leer(2026, 12), acepta_vacantes=True)
+    assert programas.leer_publicacion(2026, 12)[0] == 2
+    assert programas.leer_publicacion(2027, 1) == antes
+
+    febrero = programas.leer(2027, 2)
+    semanas = tuple(replace(s, martes=False, domingo=False) for s in febrero.borrador.semanas)
+    programas.guardar(
+        febrero, replace(febrero.borrador, semanas=semanas, num_grupos=5, grupo_inicial=4)
+    )
+    programas.publicar(programas.leer(2027, 2))
+    assert programas.rotacion_anterior(2027, 8) == (5, 4)
+    agosto = programas.leer(2027, 8).borrador
+    assert (agosto.num_grupos, agosto.grupo_inicial) == (5, 4)
+
+
 def test_motor_maximiza_cobertura_y_distingue_incertidumbre() -> None:
     fechas = martes_del_mes(2026, 12)
     principales = {Puesto.AUDIO, Puesto.VIDEO}
