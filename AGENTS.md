@@ -1,6 +1,6 @@
 # Guía de desarrollo del Generador de Asignaciones
 
-La V2 es una aplicación de escritorio para una persona que prepara el programa mensual en su laptop Windows. Esta guía, los [requisitos y criterios de aceptación](docs/requirements.md) y el [roadmap](docs/roadmap.md) rigen el desarrollo. La V1 y su README sirven de referencia para importar datos y comparar resultados.
+La V2 es una aplicación de escritorio para una persona que prepara el programa mensual en su laptop Windows. Esta guía, los [requisitos y criterios de aceptación](docs/requirements.md) y el [roadmap](docs/roadmap.md) rigen el desarrollo. La V1 y su [guía histórica](docs/v1.md) sirven de referencia para importar datos y comparar resultados.
 
 ## Arquitectura de la V2
 

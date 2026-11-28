@@ -46,7 +46,7 @@ Solo puede ocupar una plaza requerida una persona activa, capacitada para ese pu
 
 ### RF-05 · Optimización y diagnóstico
 
-El motor propuesto es OR-Tools CP-SAT, sujeto a la prueba de concepto. El orden de decisión es el siguiente. Una mejora de menor prioridad nunca compensa un deterioro de una prioridad superior.
+La V2 usa OR-Tools CP-SAT, adoptado tras la [prueba de concepto en Windows](../spikes/assignment_solver/RESULTADOS.md). El orden de decisión es el siguiente. Una mejora de menor prioridad nunca compensa un deterioro de una prioridad superior.
 
 1. Cumplir todas las restricciones obligatorias.
 2. Maximizar las plazas requeridas cubiertas en el mes.
@@ -124,9 +124,9 @@ Desde una copia privada de V1, revisar e importar el padrón, las ausencias del 
 | D-03 | Cálculo de equidad con información incompleta. | Se prioriza evitar repetir puesto durante el mes, seguido del reparto de carga mensual y la equidad histórica. La métrica de equidad usa asignaciones y semanas trabajadas en relación con las oportunidades conocidas. Una semana desconocida queda fuera del denominador y una persona con cero oportunidades aporta cero al coste. |
 | D-04 | Cambios posteriores en la rotación. | Si existe un mes posterior publicado, se permiten correcciones al anterior que conservan su rotación. Los cambios de número de grupos, grupo inicial o cancelación que alteren el ciclo se aplican en un mes sin publicar. Los meses nuevos proponen continuar el último ciclo publicado. Los borradores guardados pueden adoptar esa propuesta desde el calendario. |
 | D-05 | Operación de la ronda semanal. | La ronda se inicia manualmente el martes por la tarde o al volver a abrir la aplicación. Se preselecciona la semana civil del programa que empieza el martes. Al republicar, se conservan las confirmaciones por semana y persona. Un destinatario nuevo queda pendiente y uno ya confirmado requiere reenvío explícito. |
-| D-06 | Representación y conversión de exportaciones. | El Excel usa «—» para una vacante, «No requerido» para un puesto inaplicable y «Cancelada» para una semana sin reuniones. Queda verificar la conversión local a PDF y PNG frente a ambas hojas de referencia. |
+| D-06 | Representación y conversión de exportaciones. | El Excel usa «—» para una vacante, «No requerido» para un puesto inaplicable y «Cancelada» para una semana sin reuniones. La conversión local a PDF y PNG se comprobó frente a ambas hojas de referencia. Véase la validación de D-06. |
 | D-07 | Alcance de la recuperación heredada. | El usuario confirmó que el programa solo tiene dos meses de historial. La importación de RF-12 cubre el alcance acordado. Se retira la fase de recuperación adicional y conciliación de JSON con Excel. |
-| D-08 | Viabilidad técnica, distribución y respaldo. | Validar versiones compatibles, inicio local y capacidad de CP-SAT en Windows. Definir ubicación privada, frecuencia y retención de copias y demostrar la restauración. |
+| D-08 | Viabilidad técnica, distribución y respaldo. | Se adoptó Python 3.12 x64 en Windows tras comprobar el arranque local y la viabilidad de CP-SAT. El paquete instala desde ruedas locales. Se verificó la restauración de un respaldo ficticio en otra carpeta. La guía de V2 documenta ubicación, frecuencia y conservación de las copias. |
 
 ### Validación de D-06
 

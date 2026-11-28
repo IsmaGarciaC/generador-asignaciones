@@ -1,6 +1,6 @@
 # Generador de Asignaciones V2
 
-La aplicación prepara el programa mensual desde una ventana nativa de Windows. La base SQLite local se prepara al iniciar.
+La aplicación prepara el programa mensual desde una ventana nativa de Windows. La base SQLite local se prepara al iniciar. El README principal explica las decisiones detrás de la V2. [Presentación del proyecto](https://github.com/IsmaGarciaC/generador-asignaciones)
 
 ## Preparación en Windows
 
@@ -35,7 +35,7 @@ Un mes nuevo propone el siguiente grupo de la última publicación anterior. Si 
 
 ## Exportar PDF y PNG
 
-Instala [LibreOffice con Calc](https://www.libreoffice.org/download/download-libreoffice/) en Windows para habilitar la conversión local. Si ya tenías instalada la V2, actualiza sus dependencias desde la raíz con `.\v2\venv\Scripts\python.exe -m pip install -e .\v2`. Luego vuelve a abrir la aplicación.
+Instala LibreOffice con Calc en Windows para habilitar la conversión local. Si ejecutas la V2 desde el repositorio y faltan sus bibliotecas de exportación, actualiza el entorno con `.\v2\venv\Scripts\python.exe -m pip install -e .\v2`. Luego vuelve a abrir la aplicación. [Descargar LibreOffice](https://www.libreoffice.org/download/)
 
 En un mes publicado, pulsa **Exportar PDF y PNG** y después **Abrir carpeta**. La carpeta contiene el Excel, un PDF y dos PNG, todos de la misma versión publicada. La primera página es «Programa General», en A4 horizontal. La segunda es «Audio y Video», en A4 vertical con el ancho ajustado para que se vean todas las semanas. La conversión funciona sin conexión.
 
@@ -80,6 +80,6 @@ Ejecuta `python v2/empaquetar.py dist` con Python 3.12 x64 en Windows para const
 .\v2\venv\Scripts\python.exe -m ruff check .
 ```
 
-GitHub Actions ejecuta las dos suites y Ruff en Windows para los cambios hacia `v2`. Las pruebas del dominio V2 usan el catálogo y combinaciones en memoria. Consulta el [roadmap](../docs/roadmap.md) para el estado de las fases.
+GitHub Actions ejecuta las dos suites y Ruff en Windows para los cambios hacia `v2` y `main`. Las pruebas del dominio V2 usan el catálogo y combinaciones en memoria. [Roadmap](https://github.com/IsmaGarciaC/generador-asignaciones/blob/main/docs/roadmap.md)
 
 Las pruebas visuales de exportación se ejecutan cuando LibreOffice está instalado. Para usar una instalación por fuera de la ruta habitual, indica la ruta completa a `soffice.com` en la variable `ASIGNACIONES_LIBREOFFICE`.
